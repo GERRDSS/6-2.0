@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a2e">
+<title>Расписание 6Ф (2 смена)</title>
+<style>
+    :root {
+        --primary: #4a90e2;
+        --success: #2ecc71;
+        --warning: #f39c12;
+        --info: #9b59b6;
+        
+        /* Светлая тема (по умолчанию) */
+        --bg-color: #f4f7f6;
+        --card-bg: #ffffff;
+        --text-main: #333333;
+        --text-muted: #7f8c8d;
+        --border-color: #e0e6ed;
+        --tab-bg: #eaf1f8;
+        --tab-hover: #dbe7f3;
+        --current-bg: #e8f8f5;
+        --next-bg: #eaf1f8;
+        --prof-bg: #f4ecf7;
+        --break-bg: #fffdf5;
+        --hover-bg: #f9fbfd;
+        --note-bg: #fff8e1;
+        --note-text: #8a6d3b;
+    }
+
+    /* Тёмная тема */
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --border-color: #333333;
+            --tab-bg: #2a2a2a;
+            --tab-hover: #383838;
+            --current-bg: #1b3a2b;
+            --next-bg: #1a2a3a;
+            --prof-bg: #2a1e33;
+            --break-bg: #2e2a1a;
+            --hover-bg: #252525;
+            --note-bg: #332b1a;
+            --note-text: #e0c080;
+        }
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        transition: background-color 0.3s, color 0.3s;
+    }
+
+    .widget-container {
+        background-color: var(--card-bg);
+        width: 100%;
+        max-width: 600px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        overflow: hidden;
+        position: relative;
+        transition: background-color 0.3s;
+    }
+
+    .widget-header {
+        background-color: var(--primary);
+        color: white;
+        padding: 20px;
+        text-align: center;
+        position: relative;
+    }
+
+    .widget-header h1 { margin: 0; font-size: 24px; }
+    .widget-header p { margin: 5px 0 0; font-size: 14px; opacity: 0.9; }
+
+    .timer-panel {
+        background-color: var(--card-bg);
+        padding: 12px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 16px;
+        border-bottom: 2px solid var(--border-color);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: all 0.3s ease;
+    }
+    
+    .timer-panel.active-timer { display: flex; }
+
+    .timer-text { color: var(--primary); }
+
+    .timer-panel.is-lesson {
+        background-color: var(--current-bg);
+        color: var(--success);
+        border-bottom-color: var(--success);
+    }
+    
+    .timer-panel.is-lesson .timer-text { color: var(--success); }
+
+    .timer-panel.is-break {
+        background-color: var(--break-bg);
+        color: var(--warning);
+        border-bottom-color: var(--warning);
+    }
+
+    .timer-panel.is-break .timer-text { color: var(--warning); }
+
+    .timer-panel.is-prof {
+        background-color: var(--prof-bg);
+        color: var(--info);
+        border-bottom-color: var(--info);
+    }
+
+    .timer-panel.is-prof .timer-text { color: var(--info); }
+
+    .day-tabs {
+        display: flex;
+        background-color: var(--tab-bg);
+        overflow-x: auto;
+        transition: background-color 0.3s;
+    }
+
+    .tab-btn {
+        flex: 1;
+        padding: 12px 10px;
+        border: none;
+        background: none;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border-bottom: 3px solid transparent;
+    }
+
+    .tab-btn:hover { background-color: var(--tab-hover); }
+    .tab-btn.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        background-color: var(--card-bg);
+    }
+
+    .schedule-content { padding: 20px; }
+
+    .day-schedule {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .day-schedule.active { display: block; }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(5px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lesson-card {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        border-bottom: 1px solid var(--border-color);
+        transition: background 0.3s ease, border-left 0.3s ease;
+        border-left: 4px solid transparent;
+    }
+
+    .lesson-card:last-child { border-bottom: none; }
+    .lesson-card:hover { background-color: var(--hover-bg); }
+
+    .lesson-card.current {
+        background-color: var(--current-bg);
+        border-left-color: var(--success);
+    }
+    .lesson-card.current .subject { color: var(--success); }
+
+    .lesson-card.next {
+        background-color: var(--next-bg);
+        border-left-color: var(--primary);
+    }
+    .lesson-card.next .subject { color: var(--primary); }
+
+    .lesson-card.prof-min {
+        background-color: var(--prof-bg);
+        border-left-color: var(--info);
+    }
+    .lesson-card.prof-min .subject { color: var(--info); }
+    .lesson-card.prof-min.current {
+        background-color: var(--current-bg);
+        border-left-color: var(--success);
+    }
+    .lesson-card.prof-min.current .subject { color: var(--success); }
+
+    .lesson-card.break-item {
+        background-color: var(--break-bg);
+        border-left-color: var(--warning);
+    }
+    .lesson-card.break-item .subject { color: var(--warning); }
+    .lesson-card.break-item.current {
+        background-color: var(--current-bg);
+        border-left-color: var(--success);
+    }
+    .lesson-card.break-item.current .subject { color: var(--success); }
+
+    .lesson-time {
+        flex: 0 0 110px;
+        font-size: 12px;
+        color: var(--text-muted);
+        line-height: 1.4;
+    }
+
+    .lesson-num {
+        flex: 0 0 30px;
+        font-weight: bold;
+        color: var(--text-muted);
+        font-size: 16px;
+    }
+
+    .lesson-card.current .lesson-num { color: var(--success); }
+    .lesson-card.next .lesson-num { color: var(--primary); }
+
+    .lesson-info { flex: 1; }
+
+    .subject {
+        font-weight: 600;
+        font-size: 15px;
+        margin-bottom: 2px;
+        transition: color 0.3s;
+        color: var(--text-main);
+    }
+
+    .room {
+        font-size: 12px;
+        color: var(--text-muted);
+        background: var(--tab-bg);
+        padding: 2px 6px;
+        border-radius: 4px;
+        display: inline-block;
+    }
+
+    .note {
+        padding: 10px 20px;
+        background-color: var(--note-bg);
+        color: var(--note-text);
+        font-size: 12px;
+        text-align: center;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tabs { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body>
+
+<div class="widget-container">
+    <div class="widget-header">
+        <h1>6Ф Класс</h1>
+        <p>II смена • IV четверть</p>
+    </div>
+
+    <div class="timer-panel" id="timerPanel">
+        <span class="timer-text" id="timerText">Загрузка...</span>
+    </div>
+
+    <div class="day-tabs" id="tabs">
+        <button class="tab-btn" data-day="monday">Пн</button>
+        <button class="tab-btn active" data-day="tuesday">Вт</button>
+        <button class="tab-btn" data-day="wednesday">Ср</button>
+        <button class="tab-btn" data-day="thursday">Чт</button>
+        <button class="tab-btn" data-day="friday">Пт</button>
+    </div>
+
+    <div class="schedule-content" id="schedule"></div>
+    
+    <div class="note">
+        Время указано для 2-й смены.<br>
+        <span style="color:var(--info); font-weight:bold;">Фиолетовым</span> — Профминимум (Чт).<br>
+        <span style="color:var(--warning); font-weight:bold;">Желтым</span> — перемены.<br>
+        <span style="color:var(--success); font-weight:bold;">Зеленым</span> — текущее занятие, <span style="color:var(--primary); font-weight:bold;">синим</span> — следующее.
+    </div>
+</div>
+
+<script>
+    const scheduleData = {
+        monday: [
+            { start: "13:40", end: "14:20", subject: "Русский язык", room: "32(3)" },
+            { start: "14:30", end: "15:10", subject: "Физ-ра сп.пл.", room: "(Н)" },
+            { start: "15:20", end: "16:00", subject: "Англ. яз.", room: "13/10" },
+            { start: "16:10", end: "16:50", subject: "Матем.", room: "27(Т)" },
+            { start: "17:00", end: "17:40", subject: "История", room: "15(К)" },
+            { start: "17:50", end: "18:30", subject: "Литер.", room: "32(3)" }
+        ],
+        tuesday: [
+            { start: "13:40", end: "14:20", subject: "Матем.", room: "27(Т)" },
+            { start: "14:30", end: "15:10", subject: "Биология", room: "7(Г)" },
+            { start: "15:20", end: "16:00", subject: "История", room: "15(К)" },
+            { start: "16:10", end: "16:50", subject: "Русский яз.", room: "32(3)" },
+            { start: "17:00", end: "17:40", subject: "География", room: "18(Р)" },
+            { start: "17:50", end: "18:30", subject: "Литер.", room: "32(3)" }
+        ],
+        wednesday: [
+            { start: "13:40", end: "14:20", subject: "Труд(техн)", room: "11/25" },
+            { start: "14:30", end: "15:10", subject: "Труд(техн)", room: "11/25" },
+            { start: "15:20", end: "16:00", subject: "Музыка", room: "12(Т)" },
+            { start: "16:10", end: "16:50", subject: "Англ.яз.", room: "13/10" },
+            { start: "17:00", end: "17:40", subject: "Матем.", room: "27(Т)" },
+            { start: "17:50", end: "18:30", subject: "Русский яз.", room: "32(3)" }
+        ],
+        thursday: [
+            { start: "13:40", end: "14:10", subject: "Профминимум", room: "", type: "prof" },
+            { start: "14:10", end: "14:15", subject: "Перемена", room: "", type: "break" },
+            { start: "14:15", end: "14:55", subject: "Русский яз.", room: "32(3)", type: "lesson" },
+            { start: "15:05", end: "15:45", subject: "ИЗО21/Инф(физтех)", room: "24", type: "lesson" },
+            { start: "15:55", end: "16:35", subject: "Информ.", room: "20/24", type: "lesson" },
+            { start: "16:45", end: "17:25", subject: "Матем.", room: "27(Т)", type: "lesson" },
+            { start: "17:35", end: "18:15", subject: "Русский яз.", room: "32(3)", type: "lesson" },
+            { start: "18:25", end: "19:05", subject: "Литер.", room: "32(3)", type: "lesson" }
+        ],
+        friday: [
+            { start: "13:40", end: "14:20", subject: "Англ.яз.", room: "13/10" },
+            { start: "14:30", end: "15:10", subject: "Физра/Инф(физтех)", room: "24" },
+            { start: "15:20", end: "16:00", subject: "Матем.", room: "27(Т)" },
+            { start: "16:10", end: "16:50", subject: "История", room: "15(К)" },
+            { start: "17:00", end: "17:40", subject: "Русский яз.", room: "32(3)" },
+            { start: "17:50", end: "18:30", subject: "Матем.доп.", room: "27(Т)" }
+        ]
+    };
+
+    const scheduleContainer = document.getElementById('schedule');
+    const tabs = document.querySelectorAll('.tab-btn');
+    const timerPanel = document.getElementById('timerPanel');
+    const timerText = document.getElementById('timerText');
+
+    let timerInterval;
+
+    function timeToDate(timeStr) {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        const date = new Date();
+        date.setHours(hours, minutes, 0, 0);
+        return date;
+    }
+
+    function renderSchedule(day) {
+        const lessons = scheduleData[day];
+        let html = `<div class="day-schedule active">`;
+
+        lessons.forEach((lesson, index) => {
+            let extraClass = "";
+            if (lesson.type === "prof") extraClass = "prof-min";
+            if (lesson.type === "break") extraClass = "break-item";
+            
+            let numDisplay = "";
+            if (lesson.type === "prof") {
+                numDisplay = "★";
+            } else if (lesson.type === "break") {
+                numDisplay = "—";
+            } else {
+                const lessonNumber = lessons.slice(0, index + 1).filter(l => !l.type || l.type === "lesson").length;
+                numDisplay = lessonNumber;
+            }
+
+            let roomHtml = lesson.room ? `<div class="room">каб. ${lesson.room}</div>` : '';
+
+            html += `
+                <div class="lesson-card ${extraClass}" id="lesson-${day}-${index}">
+                    <div class="lesson-time">${lesson.start} - ${lesson.end}</div>
+                    <div class="lesson-num">${numDisplay}</div>
+                    <div class="lesson-info">
+                        <div class="subject">${lesson.subject}</div>
+                        ${roomHtml}
+                    </div>
+                </div>
+            `;
+        });
+
+        html += `</div>`;
+        scheduleContainer.innerHTML = html;
+        
+        startTimer(day);
+    }
+
+    function startTimer(day) {
+        if (timerInterval) clearInterval(timerInterval);
+        const lessons = scheduleData[day];
+        
+        function updateTimer() {
+            const now = new Date();
+            
+            if (day !== getCurrentDayStr()) {
+                timerPanel.classList.remove('active-timer');
+                document.querySelectorAll('.lesson-card').forEach(el => el.classList.remove('current', 'next'));
+                return;
+            }
+
+            timerPanel.classList.add('active-timer');
+            timerPanel.classList.remove('is-lesson', 'is-break', 'is-prof');
+
+            let activeIndex = -1;
+            let nextIndex = -1;
+            let targetTime = null;
+            let status = "";
+            let typeNow = "";
+
+            for (let i = 0; i < lessons.length; i++) {
+                const start = timeToDate(lessons[i].start);
+                const end = timeToDate(lessons[i].end);
+
+                if (now >= start && now <= end) {
+                    activeIndex = i;
+                    targetTime = end;
+                    typeNow = lessons[i].type || "lesson";
+                    
+                    if (typeNow === "prof") {
+                        status = `До конца Профминимума:`;
+                    } else if (typeNow === "break") {
+                        status = `До конца перемены:`;
+                    } else {
+                        let lessonNum = lessons.slice(0, i + 1).filter(l => !l.type || l.type === "lesson").length;
+                        status = `До конца ${lessonNum}-го урока:`;
+                    }
+                    break;
+                } else if (now < start) {
+                    nextIndex = i;
+                    targetTime = start;
+                    typeNow = lessons[i].type || "lesson";
+
+                    if (typeNow === "prof") {
+                        status = "До начала Профминимума:";
+                    } else if (typeNow === "break") {
+                        status = "До начала перемены:";
+                    } else {
+                        let lessonNum = lessons.slice(0, i + 1).filter(l => !l.type || l.type === "lesson").length;
+                        status = i === 0 ? "До начала занятий:" : `До ${lessonNum}-го урока:`;
+                    }
+                    break;
+                }
+            }
+
+            document.querySelectorAll('.lesson-card').forEach((el, index) => {
+                el.classList.remove('current', 'next');
+                if (index === activeIndex) el.classList.add('current');
+                if (index === nextIndex) el.classList.add('next');
+            });
+
+            if (targetTime) {
+                const diff = targetTime - now;
+                if (diff > 0) {
+                    const totalSecs = Math.floor(diff / 1000);
+                    const hours = Math.floor(totalSecs / 3600);
+                    const minutes = Math.floor((totalSecs % 3600) / 60);
+                    const seconds = totalSecs % 60;
+                    
+                    let timeString = "";
+                    if (hours > 0) timeString += `${hours} ч `;
+                    timeString += `${minutes} мин ${seconds} сек`;
+                    
+                    timerText.innerHTML = `${status} <br> <span style="font-size: 20px; font-weight: 800;">${timeString}</span>`;
+                    
+                    if (typeNow === "prof") {
+                        timerPanel.classList.add('is-prof');
+                    } else if (typeNow === "break") {
+                        timerPanel.classList.add('is-break');
+                    } else if (activeIndex !== -1) {
+                        timerPanel.classList.add('is-lesson');
+                    } else {
+                        timerPanel.classList.add('is-break');
+                    }
+                }
+            } else {
+                const lastLessonEnd = timeToDate(lessons[lessons.length - 1].end);
+                if (now > lastLessonEnd) {
+                    timerText.innerHTML = "Уроки на сегодня закончены! 🎉";
+                    timerPanel.classList.remove('is-lesson', 'is-prof');
+                    timerPanel.classList.add('is-break');
+                } else {
+                    timerText.innerHTML = "Скоро звонок...";
+                }
+            }
+        }
+
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function getCurrentDayStr() {
+        const today = new Date().getDay();
+        switch(today) {
+            case 1: return 'monday';
+            case 2: return 'tuesday';
+            case 3: return 'wednesday';
+            case 4: return 'thursday';
+            case 5: return 'friday';
+            default: return 'monday';
+        }
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            renderSchedule(tab.dataset.day);
+        });
+    });
+
+    const currentDayStr = getCurrentDayStr();
+    const activeTab = document.querySelector(`.tab-btn[data-day="${currentDayStr}"]`);
+    if(activeTab) {
+        tabs.forEach(t => t.classList.remove('active'));
+        activeTab.classList.add('active');
+    }
+    renderSchedule(currentDayStr);
+</script>
+</body>
+</html>
